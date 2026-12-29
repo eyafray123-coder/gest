@@ -1,5 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { etudiantsAPI, type Etudiant } from "../services/api";
+import {
+  accountsAPI,
+  etudiantsAPI,
+  type Account,
+  type Etudiant,
+} from "../services/soap";
 import "./Management.css";
 
 const emptyForm = {
@@ -11,6 +16,10 @@ const emptyForm = {
 
 export default function Etudiants() {
   const [etudiants, setEtudiants] = useState<Etudiant[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accountFor, setAccountFor] = useState<Etudiant | null>(null);
+  const [accountEmail, setAccountEmail] = useState("");
+  const [accountPassword, setAccountPassword] = useState("");
   const [formData, setFormData] = useState(emptyForm);
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -22,8 +31,12 @@ export default function Etudiants() {
     try {
       setLoading(true);
       setError("");
-      const data = await etudiantsAPI.getAll();
+      const [data, accountsData] = await Promise.all([
+        etudiantsAPI.getAll(),
+        accountsAPI.getAll(),
+      ]);
       setEtudiants(data);
+      setAccounts(accountsData);
     } catch (err) {
       console.error(err);
       setError("Impossible de charger les étudiants.");
@@ -66,6 +79,53 @@ export default function Etudiants() {
     setShowForm(false);
   }
 
+  function openAccountForm(etudiant: Etudiant) {
+    setAccountFor(etudiant);
+    setAccountEmail(etudiant.email);
+    setAccountPassword("");
+    setShowForm(false);
+    setError("");
+  }
+
+  async function handleCreateAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accountFor) return;
+
+    setError("");
+    try {
+      setLoading(true);
+      await accountsAPI.create({
+        role: "student",
+        email: accountEmail.trim(),
+        password: accountPassword,
+        linked_id: accountFor.id,
+      });
+      setAccountFor(null);
+      setAccountPassword("");
+      await loadEtudiants();
+    } catch (err) {
+      console.error("Erreur SOAP compte étudiant :", err);
+      setError(err instanceof Error ? err.message : "La création du compte a échoué.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleDeleteAccount(accountId: number) {
+    if (!window.confirm("Supprimer le compte de connexion de cet étudiant ?")) return;
+
+    try {
+      setLoading(true);
+      await accountsAPI.delete(accountId);
+      await loadEtudiants();
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : "La suppression du compte a échoué.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -102,7 +162,7 @@ export default function Etudiants() {
       await loadEtudiants();
     } catch (err) {
       console.error("Erreur SOAP étudiant :", err);
-      setError("L'enregistrement de l'étudiant a échoué.");
+      setError(err instanceof Error ? err.message : "L'enregistrement de l'étudiant a échoué.");
     } finally {
       setLoading(false);
     }
@@ -178,6 +238,47 @@ export default function Etudiants() {
         </form>
       )}
 
+      {accountFor && (
+        <form className="management-form" onSubmit={handleCreateAccount}>
+          <h3>Créer un compte pour {accountFor.prenom} {accountFor.nom}</h3>
+          <div className="form-grid">
+            <input
+              type="email"
+              placeholder="Email de connexion"
+              value={accountEmail}
+              onChange={(event) => setAccountEmail(event.target.value)}
+              autoComplete="off"
+              required
+            />
+            <input
+              type="password"
+              placeholder="Mot de passe"
+              value={accountPassword}
+              onChange={(event) => setAccountPassword(event.target.value)}
+              autoComplete="new-password"
+              minLength={12}
+              maxLength={72}
+              required
+            />
+          </div>
+          <p className="form-hint">
+            12 caractères minimum, avec une majuscule, une minuscule, un chiffre et un symbole.
+          </p>
+          <div className="form-actions">
+            <button className="primary-btn" type="submit" disabled={loading}>
+              {loading ? "Création..." : "Créer le compte"}
+            </button>
+            <button
+              className="secondary-btn"
+              type="button"
+              onClick={() => setAccountFor(null)}
+            >
+              Annuler
+            </button>
+          </div>
+        </form>
+      )}
+
       <div className="table-container">
         <h3>Liste des étudiants</h3>
         <input
@@ -199,6 +300,7 @@ export default function Etudiants() {
                 <th>Prénom</th>
                 <th>Email</th>
                 <th>Classe</th>
+                <th>Compte</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -210,6 +312,31 @@ export default function Etudiants() {
                   <td>{etudiant.prenom}</td>
                   <td>{etudiant.email}</td>
                   <td>{etudiant.classe}</td>
+                  <td>
+                    {(() => {
+                      const account = accounts.find(
+                        (item) => item.etudiant_id === etudiant.id
+                      );
+                      return account ? (
+                        <>
+                          <span>{account.email}</span>{" "}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAccount(account.id)}
+                          >
+                            Retirer
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openAccountForm(etudiant)}
+                        >
+                          Créer un compte
+                        </button>
+                      );
+                    })()}
+                  </td>
                   <td>
                     <button type="button" onClick={() => openEditForm(etudiant)}>
                       Modifier
@@ -223,7 +350,7 @@ export default function Etudiants() {
 
               {!loading && filteredEtudiants.length === 0 && (
                 <tr>
-                  <td colSpan={6}>Aucun étudiant trouvé.</td>
+                  <td colSpan={7}>Aucun étudiant trouvé.</td>
                 </tr>
               )}
             </tbody>

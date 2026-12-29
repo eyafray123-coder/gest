@@ -1,8 +1,57 @@
+:root {
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #2f2934;
+  background: #edf1f4;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  --ice: #edf1f4;
+  --ice-light: #f7f9fa;
+  --ice-deep: #dce3e9;
+  --silver: #c4cdd5;
+  --silver-deep: #929eaa;
+  --aubergine: #3a2440;
+  --aubergine-dark: #27172d;
+  --aubergine-soft: #624d68;
+  --marigold: #e2ad45;
+  --marigold-light: #f5dfac;
+  --marigold-dark: #896322;
+  --paper: #fcfdfe;
+  --ink: #302a35;
+  --muted: #77727d;
+  --line: #dce2e7;
+  --shadow-soft: 0 18px 48px rgba(44, 31, 49, 0.09);
+  --shadow-lift: 0 25px 60px rgba(44, 31, 49, 0.16);
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
+  min-width: 320px;
+  min-height: 100vh;
   margin: 0;
-  font-family: Arial, sans-serif;
+  color: var(--ink);
+  background: var(--ice);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(226, 173, 69, 0.55);
+  outline-offset: 3px;
+}
+
+::selection {
+  color: var(--aubergine-dark);
+  background: var(--marigold-light);
 }

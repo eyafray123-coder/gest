@@ -1,4 +1,5 @@
 const path = require("node:path");
+const fs = require("node:fs/promises");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
 
 const express = require("express");
@@ -37,7 +38,7 @@ app.use(cors({
     callback(new Error("Origine non autorisée"));
   },
   credentials: true,
-  methods: ["POST", "OPTIONS"],
+  methods: ["GET", "POST", "OPTIONS"],
   allowedHeaders: ["Content-Type", "SOAPAction"],
 }));
 
@@ -81,6 +82,12 @@ function soapFault(message) {
   </soap:Envelope>`;
 }
 
+function badRequest(message) {
+  const error = new Error(message);
+  error.status = 400;
+  return error;
+}
+
 function getParam(params, name) {
   const value = params?.[name];
   if (value === undefined || value === null || typeof value === "object") {
@@ -92,7 +99,7 @@ function getParam(params, name) {
 function requireText(params, name, label, maxLength = 120) {
   const value = getParam(params, name);
   if (!value || value.length > maxLength) {
-    throw new Error(`${label} obligatoire (maximum ${maxLength} caractères).`);
+    throw badRequest(`${label} obligatoire (maximum ${maxLength} caractères).`);
   }
   return value;
 }
@@ -100,7 +107,7 @@ function requireText(params, name, label, maxLength = 120) {
 function requireId(value, label) {
   const id = Number(value);
   if (!Number.isSafeInteger(id) || id <= 0) {
-    throw new Error(`ID ${label} invalide.`);
+    throw badRequest(`ID ${label} invalide.`);
   }
   return id;
 }
@@ -127,7 +134,7 @@ async function currentUser(req) {
   if (typeof claims !== "object" || !claims.sub ||
       !Number.isSafeInteger(Number(claims.sub))) return null;
   const [accounts] = await pool.execute(
-    "SELECT id, email, role FROM users WHERE id = ? LIMIT 1",
+    "SELECT id, email, role, enseignant_id, etudiant_id FROM users WHERE id = ? LIMIT 1",
     [Number(claims.sub)]
   );
   const account = accounts[0];
@@ -170,6 +177,57 @@ function assertAdmin(user) {
   }
 }
 
+function assertStaff(user) {
+  assertAuthenticated(user);
+  if (user.role !== "admin" && user.role !== "teacher") {
+    const error = new Error("Accès réservé au personnel.");
+    error.status = 403;
+    throw error;
+  }
+  if (user.role === "teacher" && !user.enseignant_id) {
+    const error = new Error("Ce compte enseignant n'est lié à aucune fiche enseignant.");
+    error.status = 403;
+    throw error;
+  }
+}
+
+function assertStudent(user) {
+  assertAuthenticated(user);
+  if (user.role !== "student" || !user.etudiant_id) {
+    const error = new Error("Ce compte n'est pas lié à une fiche étudiant.");
+    error.status = 403;
+    throw error;
+  }
+}
+
+async function assertCanGradeMatiere(user, matiereId) {
+  if (user.role === "admin") return;
+  const [rows] = await pool.execute(
+    "SELECT id FROM matieres WHERE id = ? AND enseignant_id = ? LIMIT 1",
+    [matiereId, user.enseignant_id]
+  );
+  if (!rows.length) {
+    const error = new Error("Vous ne pouvez gérer que les notes de vos matières.");
+    error.status = 403;
+    throw error;
+  }
+}
+
+function checkPassword(password) {
+  const ok =
+    password.length >= 12 &&
+    Buffer.byteLength(password, "utf8") <= 72 &&
+    /[a-z]/.test(password) &&
+    /[A-Z]/.test(password) &&
+    /\d/.test(password) &&
+    /[^A-Za-z0-9]/.test(password);
+  if (!ok) {
+    throw badRequest(
+      "Mot de passe: 12 à 72 octets avec minuscule, majuscule, chiffre et symbole."
+    );
+  }
+}
+
 const soapLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 300,
@@ -200,6 +258,19 @@ function conditionalLoginLimit(req, res, next) {
 }
 
 app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
+
+app.get("/soap", async (req, res, next) => {
+  if (!Object.prototype.hasOwnProperty.call(req.query, "wsdl")) {
+    next();
+    return;
+  }
+  try {
+    const wsdl = await fs.readFile(path.join(__dirname, "service.wsdl"), "utf8");
+    res.type("text/xml").send(wsdl);
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.post(
   "/soap",
@@ -252,7 +323,7 @@ app.post(
           const password = requireText(params, "password", "Mot de passe", 72);
           const requestedRole = requireText(params, "role", "Rôle", 20);
           if (Buffer.byteLength(password, "utf8") > 72) {
-            throw new Error("Mot de passe trop long.");
+            throw badRequest("Mot de passe trop long.");
           }
           const [rows] = await pool.execute(
             "SELECT id, email, password_hash, role FROM users WHERE email = ? LIMIT 1",
@@ -267,6 +338,10 @@ app.post(
             error.status = 401;
             throw error;
           }
+          await pool.execute(
+            "INSERT INTO login_history (email, role) VALUES (?, ?)",
+            [account.email, account.role]
+          );
           const sessionToken = jwt.sign(
             { email: account.email, role: account.role },
             jwtSecret,
@@ -286,8 +361,45 @@ app.post(
           result = user;
           break;
 
-        case "getEtudiants": {
+        case "getLoginHistory": {
           assertAdmin(user);
+          const [rows] = await pool.query(
+            `SELECT id, email, role,
+                    DATE_FORMAT(login_at, '%Y-%m-%dT%H:%i:%s') AS login_at
+             FROM login_history
+             ORDER BY login_at DESC, id DESC
+             LIMIT 100`
+          );
+          result = rows;
+          break;
+        }
+
+        case "getStudentDashboard": {
+          assertStudent(user);
+          const [students] = await pool.execute(
+            "SELECT id, nom, prenom, email, classe FROM etudiants WHERE id = ? LIMIT 1",
+            [user.etudiant_id]
+          );
+          if (!students.length) {
+            const error = new Error("Fiche étudiant introuvable.");
+            error.status = 404;
+            throw error;
+          }
+          const [notes] = await pool.execute(
+            `SELECT n.id, n.etudiant_id, n.matiere_id, n.evaluation_type, n.note,
+                    m.nom AS matiere_nom, m.coefficient
+             FROM notes n
+             JOIN matieres m ON m.id = n.matiere_id
+             WHERE n.etudiant_id = ?
+             ORDER BY m.nom, n.id DESC`,
+            [user.etudiant_id]
+          );
+          result = { student: students[0], notes };
+          break;
+        }
+
+        case "getEtudiants": {
+          assertStaff(user);
           const [rows] = await pool.query(
             "SELECT id, nom, prenom, email, classe FROM etudiants ORDER BY id DESC"
           );
@@ -302,7 +414,7 @@ app.post(
           const email = requireText(params, "email", "Email", 254).toLowerCase();
           const classe = requireText(params, "classe", "Classe");
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            throw new Error("Adresse email invalide.");
+            throw badRequest("Adresse email invalide.");
           }
           const [insert] = await pool.execute(
             "INSERT INTO etudiants (nom, prenom, email, classe) VALUES (?, ?, ?, ?)",
@@ -320,7 +432,7 @@ app.post(
           const email = requireText(params, "email", "Email", 254).toLowerCase();
           const classe = requireText(params, "classe", "Classe");
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            throw new Error("Adresse email invalide.");
+            throw badRequest("Adresse email invalide.");
           }
           const [update] = await pool.execute(
             "UPDATE etudiants SET nom=?, prenom=?, email=?, classe=? WHERE id=?",
@@ -354,7 +466,7 @@ app.post(
           const email = requireText(params, "email", "Email", 254).toLowerCase();
           const specialite = getParam(params, "specialite") || null;
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            throw new Error("Adresse email invalide.");
+            throw badRequest("Adresse email invalide.");
           }
           const [insert] = await pool.execute(
             "INSERT INTO enseignants (nom, prenom, email, specialite) VALUES (?, ?, ?, ?)",
@@ -372,7 +484,7 @@ app.post(
           const email = requireText(params, "email", "Email", 254).toLowerCase();
           const specialite = getParam(params, "specialite") || null;
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            throw new Error("Adresse email invalide.");
+            throw badRequest("Adresse email invalide.");
           }
           const [update] = await pool.execute(
             "UPDATE enseignants SET nom=?, prenom=?, email=?, specialite=? WHERE id=?",
@@ -391,13 +503,16 @@ app.post(
         }
 
         case "getMatieres": {
-          assertAdmin(user);
+          assertStaff(user);
+          const onlyMine = user.role === "teacher";
           const [rows] = await pool.query(
             `SELECT m.id, m.nom, m.coefficient, m.enseignant_id,
                     e.nom AS enseignant_nom, e.prenom AS enseignant_prenom
              FROM matieres m
              LEFT JOIN enseignants e ON e.id = m.enseignant_id
-             ORDER BY m.id DESC`
+             ${onlyMine ? "WHERE m.enseignant_id = ?" : ""}
+             ORDER BY m.id DESC`,
+            onlyMine ? [user.enseignant_id] : []
           );
           result = rows;
           break;
@@ -414,7 +529,7 @@ app.post(
           const enseignantValue = getParam(params, "enseignant_id");
           const enseignantId = enseignantValue ? requireId(enseignantValue, "enseignant") : null;
           if (!Number.isFinite(coefficient) || coefficient <= 0 || coefficient > 100) {
-            throw new Error("Coefficient invalide.");
+            throw badRequest("Coefficient invalide.");
           }
           if (id === null) {
             const [insert] = await pool.execute(
@@ -441,15 +556,18 @@ app.post(
         }
 
         case "getNotes": {
-          assertAdmin(user);
+          assertStaff(user);
+          const onlyMine = user.role === "teacher";
           const [rows] = await pool.query(
-            `SELECT n.id, n.etudiant_id, n.matiere_id, n.note,
+            `SELECT n.id, n.etudiant_id, n.matiere_id, n.evaluation_type, n.note,
                     e.nom AS etudiant_nom, e.prenom AS etudiant_prenom,
                     m.nom AS matiere_nom
              FROM notes n
              JOIN etudiants e ON e.id = n.etudiant_id
              JOIN matieres m ON m.id = n.matiere_id
-             ORDER BY n.id DESC`
+             ${onlyMine ? "WHERE m.enseignant_id = ?" : ""}
+             ORDER BY n.id DESC`,
+            onlyMine ? [user.enseignant_id] : []
           );
           result = rows;
           break;
@@ -457,27 +575,50 @@ app.post(
 
         case "addNote":
         case "updateNote": {
-          assertAdmin(user);
+          assertStaff(user);
           const id = operation === "updateNote"
             ? requireId(getParam(params, "id"), "note")
             : null;
           const etudiantId = requireId(getParam(params, "etudiant_id"), "étudiant");
           const matiereId = requireId(getParam(params, "matiere_id"), "matière");
+          const evaluationType = getParam(params, "evaluation_type") || null;
+          if (evaluationType !== null && !["oral", "tp", "td"].includes(evaluationType)) {
+            throw badRequest("Type d'évaluation invalide.");
+          }
           const noteValue = getParam(params, "note");
           const note = Number(noteValue);
           if (!noteValue || !Number.isFinite(note) || note < 0 || note > 20) {
-            throw new Error("La note doit être comprise entre 0 et 20.");
+            throw badRequest("La note doit être comprise entre 0 et 20.");
+          }
+          await assertCanGradeMatiere(user, matiereId);
+          if (id !== null && user.role === "teacher") {
+            const [existing] = await pool.execute(
+              "SELECT matiere_id FROM notes WHERE id = ? LIMIT 1",
+              [id]
+            );
+            if (existing.length) {
+              await assertCanGradeMatiere(user, existing[0].matiere_id);
+            }
           }
           if (id === null) {
-            const [insert] = await pool.execute(
-              "INSERT INTO notes (etudiant_id, matiere_id, note) VALUES (?, ?, ?)",
-              [etudiantId, matiereId, note]
-            );
+            const [insert] = evaluationType
+              ? await pool.execute(
+                  `INSERT INTO notes (etudiant_id, matiere_id, evaluation_type, note)
+                   VALUES (?, ?, ?, ?)
+                   ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id), note=VALUES(note)`,
+                  [etudiantId, matiereId, evaluationType, note]
+                )
+              : await pool.execute(
+                  "INSERT INTO notes (etudiant_id, matiere_id, note) VALUES (?, ?, ?)",
+                  [etudiantId, matiereId, note]
+                );
             result = { success: true, id: insert.insertId };
           } else {
             const [update] = await pool.execute(
-              "UPDATE notes SET etudiant_id=?, matiere_id=?, note=? WHERE id=?",
-              [etudiantId, matiereId, note, id]
+              `UPDATE notes SET etudiant_id=?, matiere_id=?,
+               evaluation_type=COALESCE(?, evaluation_type), note=?
+               WHERE id=?`,
+              [etudiantId, matiereId, evaluationType, note, id]
             );
             result = { success: true, affectedRows: update.affectedRows };
           }
@@ -485,9 +626,73 @@ app.post(
         }
 
         case "deleteNote": {
-          assertAdmin(user);
+          assertStaff(user);
           const id = requireId(getParam(params, "id"), "note");
-          const [deleted] = await pool.execute("DELETE FROM notes WHERE id=?", [id]);
+          const [deleted] = user.role === "admin"
+            ? await pool.execute("DELETE FROM notes WHERE id=?", [id])
+            : await pool.execute(
+                `DELETE FROM notes WHERE id=?
+                 AND matiere_id IN (SELECT id FROM matieres WHERE enseignant_id=?)`,
+                [id, user.enseignant_id]
+              );
+          result = { success: true, affectedRows: deleted.affectedRows };
+          break;
+        }
+
+        case "getAccounts": {
+          assertAdmin(user);
+          const [rows] = await pool.query(
+            `SELECT id, email, role, enseignant_id, etudiant_id
+             FROM users WHERE role <> 'admin' ORDER BY id DESC`
+          );
+          result = rows;
+          break;
+        }
+
+        case "createAccount": {
+          assertAdmin(user);
+          const role = requireText(params, "role", "Rôle", 20);
+          if (role !== "teacher" && role !== "student") {
+            throw badRequest("Rôle invalide.");
+          }
+          const email = requireText(params, "email", "Email", 254).toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            throw badRequest("Adresse email invalide.");
+          }
+          const password = requireText(params, "password", "Mot de passe", 72);
+          checkPassword(password);
+          const linkedId = requireId(getParam(params, "linked_id"), "fiche");
+          const table = role === "teacher" ? "enseignants" : "etudiants";
+          const [target] = await pool.execute(
+            `SELECT id FROM ${table} WHERE id = ? LIMIT 1`,
+            [linkedId]
+          );
+          if (!target.length) {
+            throw badRequest("Fiche introuvable.");
+          }
+          const passwordHash = await bcrypt.hash(password, 12);
+          const [insert] = await pool.execute(
+            `INSERT INTO users (email, password_hash, role, enseignant_id, etudiant_id)
+             VALUES (?, ?, ?, ?, ?)`,
+            [
+              email,
+              passwordHash,
+              role,
+              role === "teacher" ? linkedId : null,
+              role === "student" ? linkedId : null,
+            ]
+          );
+          result = { success: true, id: insert.insertId };
+          break;
+        }
+
+        case "deleteAccount": {
+          assertAdmin(user);
+          const id = requireId(getParam(params, "id"), "compte");
+          const [deleted] = await pool.execute(
+            "DELETE FROM users WHERE id=? AND role <> 'admin'",
+            [id]
+          );
           result = { success: true, affectedRows: deleted.affectedRows };
           break;
         }
@@ -518,12 +723,19 @@ app.use((error, req, res, next) => {
     next(error);
     return;
   }
-  const status = error.status || 400;
+  const status = Number.isInteger(error.status) && error.status >= 400 && error.status < 500
+    ? error.status
+    : 500;
   if (status >= 500) console.error("Erreur de requête SOAP:", error);
+  const message = status === 413
+    ? "Requête SOAP trop volumineuse."
+    : status < 500
+      ? error.message
+      : "Erreur interne du serveur.";
   res
     .status(status)
     .set("Content-Type", "text/xml; charset=utf-8")
-    .send(soapFault(status === 413 ? "Requête SOAP trop volumineuse." : "Requête SOAP invalide."));
+    .send(soapFault(message));
 });
 
 async function start() {
@@ -570,6 +782,14 @@ async function start() {
 }
 
 start().catch((error) => {
-  console.error("Impossible de démarrer le serveur:", error.message);
+  const causes = error instanceof AggregateError
+    ? error.errors.map((cause) => cause instanceof Error ? cause.message : String(cause))
+      .filter(Boolean)
+      .join("; ")
+    : "";
+  const message = error instanceof Error && error.message
+    ? error.message
+    : causes || String(error);
+  console.error("Impossible de démarrer le serveur:", message);
   process.exitCode = 1;
 });

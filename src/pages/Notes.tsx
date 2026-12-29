@@ -4,16 +4,33 @@ import {
   matieresAPI,
   notesAPI,
   type Etudiant,
+  type EvaluationType,
   type Matiere,
   type Note,
-} from "../services/api";
+} from "../services/soap";
 import "./Management.css";
 
 const emptyForm = {
   etudiant_id: "",
   matiere_id: "",
+  evaluation_type: "oral" as EvaluationType | "",
   note: "",
 };
+
+const evaluationLabels: Record<EvaluationType, string> = {
+  oral: "Oral",
+  tp: "TP",
+  td: "TD",
+};
+
+function getEvaluationType(value: string): EvaluationType | "" {
+  if (value === "oral" || value === "tp" || value === "td") return value;
+  return "";
+}
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Erreur inconnue.";
+}
 
 export default function Notes() {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -26,23 +43,38 @@ export default function Notes() {
   const [error, setError] = useState("");
 
   async function loadData() {
-    try {
-      setLoading(true);
-      setError("");
-      const [notesData, etudiantsData, matieresData] = await Promise.all([
-        notesAPI.getAll(),
-        etudiantsAPI.getAll(),
-        matieresAPI.getAll(),
-      ]);
-      setNotes(notesData);
-      setEtudiants(etudiantsData);
-      setMatieres(matieresData);
-    } catch (err) {
-      console.error(err);
-      setError("Impossible de charger les notes, étudiants ou matières.");
-    } finally {
-      setLoading(false);
+    setLoading(true);
+    setError("");
+    const [notesResult, studentsResult, subjectsResult] = await Promise.allSettled([
+      notesAPI.getAll(),
+      etudiantsAPI.getAll(),
+      matieresAPI.getAll(),
+    ]);
+
+    const errors: string[] = [];
+    if (notesResult.status === "fulfilled") {
+      setNotes(notesResult.value);
+    } else {
+      console.error("Erreur de chargement des notes :", notesResult.reason);
+      errors.push(`Notes : ${getErrorMessage(notesResult.reason)}`);
     }
+
+    if (studentsResult.status === "fulfilled") {
+      setEtudiants(studentsResult.value);
+    } else {
+      console.error("Erreur de chargement des étudiants :", studentsResult.reason);
+      errors.push(`Étudiants : ${getErrorMessage(studentsResult.reason)}`);
+    }
+
+    if (subjectsResult.status === "fulfilled") {
+      setMatieres(subjectsResult.value);
+    } else {
+      console.error("Erreur de chargement des matières :", subjectsResult.reason);
+      errors.push(`Matières : ${getErrorMessage(subjectsResult.reason)}`);
+    }
+
+    setError(errors.join(" "));
+    setLoading(false);
   }
 
   useEffect(() => {
@@ -60,6 +92,7 @@ export default function Notes() {
     setFormData({
       etudiant_id: String(note.etudiant_id),
       matiere_id: String(note.matiere_id),
+      evaluation_type: note.evaluation_type ?? "",
       note: String(note.note),
     });
     setError("");
@@ -76,10 +109,15 @@ export default function Notes() {
       setError("Sélectionnez un étudiant, une matière et une note entre 0 et 20.");
       return;
     }
+    if (editingId === null && !formData.evaluation_type) {
+      setError("Choisissez le type d'évaluation : oral, TP ou TD.");
+      return;
+    }
 
     const payload = {
       etudiant_id: Number(formData.etudiant_id),
       matiere_id: Number(formData.matiere_id),
+      evaluation_type: formData.evaluation_type,
       note: grade,
     };
 
@@ -179,6 +217,24 @@ export default function Notes() {
               ))}
             </select>
 
+            <select
+              aria-label="Type d'évaluation"
+              value={formData.evaluation_type}
+              onChange={(event) =>
+                setFormData((previous) => ({
+                  ...previous,
+                  evaluation_type: getEvaluationType(event.target.value),
+                }))
+              }
+              disabled={editingId !== null}
+              required={editingId === null}
+            >
+              <option value="">Choisir oral, TP ou TD</option>
+              <option value="oral">Oral</option>
+              <option value="tp">TP</option>
+              <option value="td">TD</option>
+            </select>
+
             <input
               type="number"
               min="0"
@@ -195,6 +251,9 @@ export default function Notes() {
               required
             />
           </div>
+          <p className="form-hint">
+            Une note par étudiant, matière et type. Une nouvelle saisie du même type remplace la note existante.
+          </p>
           <div className="form-actions">
             <button className="primary-btn" type="submit" disabled={loading}>
               {loading ? "Enregistrement..." : "Enregistrer"}
@@ -215,6 +274,7 @@ export default function Notes() {
               <tr>
                 <th>Étudiant</th>
                 <th>Matière</th>
+                <th>Évaluation</th>
                 <th>Note / 20</th>
                 <th>Actions</th>
               </tr>
@@ -224,6 +284,9 @@ export default function Notes() {
                 <tr key={note.id}>
                   <td>{note.etudiant_nom} {note.etudiant_prenom}</td>
                   <td>{note.matiere_nom}</td>
+                  <td>{note.evaluation_type
+                    ? evaluationLabels[note.evaluation_type]
+                    : "Note antérieure"}</td>
                   <td>{Number(note.note).toFixed(2)}</td>
                   <td>
                     <button type="button" onClick={() => openEditForm(note)}>
@@ -236,7 +299,7 @@ export default function Notes() {
                 </tr>
               ))}
               {!loading && notes.length === 0 && (
-                <tr><td colSpan={4}>Aucune note enregistrée.</td></tr>
+                <tr><td colSpan={5}>Aucune note enregistrée.</td></tr>
               )}
             </tbody>
           </table>

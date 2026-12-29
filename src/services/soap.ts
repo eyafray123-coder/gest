@@ -1,4 +1,3 @@
-
 const SOAP_URL = import.meta.env.VITE_SOAP_URL || "http://localhost:3001/soap";
 const SOAP_NAMESPACE = "http://tempuri.org/";
 
@@ -8,6 +7,30 @@ export interface AuthenticatedUser {
   id: number;
   email: string;
   role: UserRole;
+  enseignant_id?: number | null;
+  etudiant_id?: number | null;
+}
+
+export interface Account {
+  id: number;
+  email: string;
+  role: "teacher" | "student";
+  enseignant_id: number | null;
+  etudiant_id: number | null;
+}
+
+export interface LoginHistoryEntry {
+  id: number;
+  email: string;
+  role: UserRole;
+  login_at: string;
+}
+
+interface AccountInput {
+  role: "teacher" | "student";
+  email: string;
+  password: string;
+  linked_id: number;
 }
 
 export interface Etudiant {
@@ -41,15 +64,27 @@ export interface Note {
   id: number;
   etudiant_id: number;
   matiere_id: number;
+  evaluation_type: EvaluationType | null;
   note: number;
   etudiant_nom: string;
   etudiant_prenom: string;
   matiere_nom: string;
 }
 
+export type EvaluationType = "oral" | "tp" | "td";
+
+export interface StudentDashboardData {
+  student: Pick<Etudiant, "id" | "nom" | "prenom" | "email" | "classe">;
+  notes: Array<
+    Pick<Note, "id" | "etudiant_id" | "matiere_id" | "evaluation_type" | "note" | "matiere_nom">
+    & { coefficient: number }
+  >;
+}
+
 type EnseignantInput = Omit<Enseignant, "id">;
 type MatiereInput = Omit<Matiere, "id" | "enseignant_nom" | "enseignant_prenom">;
-type NoteInput = Pick<Note, "etudiant_id" | "matiere_id" | "note">;
+type NoteInput = Pick<Note, "etudiant_id" | "matiere_id" | "note">
+  & { evaluation_type?: EvaluationType | "" };
 
 async function soapRequest<T>(
   operation: string,
@@ -138,6 +173,16 @@ export const authAPI = {
     soapRequest<{ success: boolean }>("logout"),
 };
 
+export const adminAPI = {
+  getLoginHistory: () =>
+    soapRequest<LoginHistoryEntry[]>("getLoginHistory"),
+};
+
+export const studentAPI = {
+  getDashboard: () =>
+    soapRequest<StudentDashboardData>("getStudentDashboard"),
+};
+
 // ==========================
 // ETUDIANTS
 // ==========================
@@ -182,6 +227,17 @@ export const matieresAPI = {
 
   delete: (id: number) =>
     soapRequest("deleteMatiere", { id }),
+};
+
+export const accountsAPI = {
+  getAll: () =>
+    soapRequest<Account[]>("getAccounts"),
+
+  create: (data: AccountInput) =>
+    soapRequest<{ success: boolean; id: number }>("createAccount", data),
+
+  delete: (id: number) =>
+    soapRequest("deleteAccount", { id }),
 };
 
 export const notesAPI = {

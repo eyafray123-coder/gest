@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import RoleCard from "./components/RoleCard";
+import LuxuryIcon from "./components/LuxuryIcon";
 import AdminDashboard from "./pages/AdminDashboard";
-import { authAPI, type AuthenticatedUser, type UserRole } from "./services/api";
+import EnseignantDashboard from "./pages/EnseignantDashboard";
+import StudentDashboard from "./pages/StudentDashboard";
+import { authAPI, type AuthenticatedUser, type UserRole } from "./services/soap";
 import "./App.css";
 
 const roleLabels: Record<UserRole, string> = {
@@ -71,69 +74,79 @@ function App() {
     return <AdminDashboard onLogout={handleLogout} />;
   }
 
-  if (user) {
-    return (
-      <div className="login-page">
-        <div className="login-card">
-          <h1>Connexion réussie</h1>
-          <p>
-            Bonjour {user.email}. L’espace {roleLabels[user.role]} n’est pas encore
-            disponible.
-          </p>
-          <button type="button" onClick={handleLogout}>Se déconnecter</button>
-        </div>
-      </div>
-    );
+  if (user?.role === "teacher") {
+    return <EnseignantDashboard email={user.email} onLogout={handleLogout} />;
+  }
+
+  if (user?.role === "student") {
+    return <StudentDashboard email={user.email} onLogout={handleLogout} />;
   }
 
   if (selectedRole) {
     return (
       <div className="login-page">
-        <div className="login-card">
-          <h1>Connexion</h1>
-          <p>Espace {roleLabels[selectedRole]}</p>
+        <div className="login-layout">
+          <aside className="login-story">
+            <div className="login-brand">
+              <span className="brand-symbol"><LuxuryIcon name="brand" size={22} /></span>
+              <span>GESTION <strong>ACADÉMIQUE</strong></span>
+            </div>
+            <div className="login-story-content">
+              <span className="eyebrow"><i /> ESPACE PERSONNEL</span>
+              <h2>Le savoir<br />à portée de <em>main.</em></h2>
+              <p>Un accès privilégié à votre parcours, vos outils et vos résultats.</p>
+              <div className="login-story-seal"><LuxuryIcon name="seal" size={58} /></div>
+            </div>
+          </aside>
 
-          <form onSubmit={handleLogin}>
-            <label htmlFor="login-email">Email</label>
-            <input
-              id="login-email"
-              type="email"
-              placeholder="Entrez votre email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              autoComplete="username"
-              required
-            />
+          <section className="login-card">
+            <span className="login-step">01 / AUTHENTIFICATION</span>
+            <h1>Connexion</h1>
+            <p className="login-role">Espace {roleLabels[selectedRole]}</p>
 
-            <label htmlFor="login-password">Mot de passe</label>
-            <input
-              id="login-password"
-              type="password"
-              placeholder="Entrez votre mot de passe"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              autoComplete="current-password"
-              required
-            />
+            <form onSubmit={handleLogin}>
+              <label htmlFor="login-email">Email</label>
+              <input
+                id="login-email"
+                type="email"
+                placeholder="Entrez votre email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                autoComplete="username"
+                required
+              />
 
-            {error && <p className="error-message" role="alert">{error}</p>}
-            <button type="submit" disabled={loading}>
-              {loading ? "Connexion..." : "Se connecter"}
+              <label htmlFor="login-password">Mot de passe</label>
+              <input
+                id="login-password"
+                type="password"
+                placeholder="Entrez votre mot de passe"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+                required
+              />
+
+              {error && <p className="error-message" role="alert">{error}</p>}
+              <button type="submit" disabled={loading}>
+                {loading ? "Connexion..." : "Se connecter"}
+                <LuxuryIcon name="arrow" size={18} />
+              </button>
+            </form>
+
+            <button
+              className="back-button"
+              type="button"
+              onClick={() => {
+                setSelectedRole(null);
+                setEmail("");
+                setPassword("");
+                setError("");
+              }}
+            >
+              Retour aux espaces
             </button>
-          </form>
-
-          <button
-            className="back-button"
-            type="button"
-            onClick={() => {
-              setSelectedRole(null);
-              setEmail("");
-              setPassword("");
-              setError("");
-            }}
-          >
-            Retour
-          </button>
+          </section>
         </div>
       </div>
     );
@@ -141,34 +154,70 @@ function App() {
 
   return (
     <div className="home-page">
-      <header className="header">
-        <h1>Gestion Académique</h1>
-        <p>Application de gestion des étudiants et des notes</p>
-      </header>
+      <div className="home-shell">
+        <header className="home-topbar">
+          <div className="brand-lockup">
+            <span className="brand-symbol"><LuxuryIcon name="brand" size={22} /></span>
+            <span>GESTION <strong>ACADÉMIQUE</strong></span>
+          </div>
+          <span className="topbar-note">PORTAIL UNIVERSITAIRE <i /></span>
+        </header>
 
-      <main>
-        <h2 className="section-title">Choisissez votre espace</h2>
-        <div className="roles-container">
-          <RoleCard
-            title="Administrateur"
-            description="Gérer les étudiants, les enseignants et les matières."
-            icon="👨‍💼"
-            onClick={() => setSelectedRole("admin")}
-          />
-          <RoleCard
-            title="Enseignant"
-            description="Gérer les notes et consulter les résultats des étudiants."
-            icon="👨‍🏫"
-            onClick={() => setSelectedRole("teacher")}
-          />
-          <RoleCard
-            title="Étudiant"
-            description="Consulter vos notes, vos moyennes et vos résultats."
-            icon="🎓"
-            onClick={() => setSelectedRole("student")}
-          />
-        </div>
-      </main>
+        <main>
+          <section className="home-hero">
+            <div className="hero-copy">
+              <span className="eyebrow"><i /> APPRENDRE · ÉVOLUER · RÉUSSIR</span>
+              <h1>Le savoir mérite<br />un bel <em>écrin.</em></h1>
+              <p>Un espace pensé pour accompagner chaque parcours académique, avec clarté et distinction.</p>
+            </div>
+            <div className="hero-art" aria-hidden="true">
+              <div className="hero-orbit hero-orbit-outer" />
+              <div className="hero-orbit hero-orbit-inner" />
+              <div className="hero-seal"><LuxuryIcon name="seal" size={76} /></div>
+              <span className="hero-art-label">CONNAISSANCE<br />&amp; AVENIR</span>
+              <span className="hero-art-index">01 — 03</span>
+            </div>
+          </section>
+
+          <section className="portal-section">
+            <div className="portal-heading">
+              <div>
+                <span className="section-index">01 / VOS ESPACES</span>
+                <h2 className="section-title">Choisissez votre espace</h2>
+              </div>
+              <p>Un portail. Des parcours singuliers.</p>
+            </div>
+            <div className="roles-container">
+              <RoleCard
+                title="Administrateur"
+                description="Pilotez les étudiants, les enseignants et l’organisation académique."
+                icon="admin"
+                index="01"
+                onClick={() => setSelectedRole("admin")}
+              />
+              <RoleCard
+                title="Enseignant"
+                description="Retrouvez vos matières et accompagnez la progression des étudiants."
+                icon="teacher"
+                index="02"
+                onClick={() => setSelectedRole("teacher")}
+              />
+              <RoleCard
+                title="Étudiant"
+                description="Consultez vos notes, votre moyenne et le fil de votre réussite."
+                icon="student"
+                index="03"
+                onClick={() => setSelectedRole("student")}
+              />
+            </div>
+          </section>
+
+          <footer className="home-footer">
+            <span>GESTION ACADÉMIQUE</span>
+            <span>UN ESPACE POUR CHAQUE AMBITION</span>
+          </footer>
+        </main>
+      </div>
     </div>
   );
 }

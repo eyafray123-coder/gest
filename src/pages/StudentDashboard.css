@@ -1,0 +1,299 @@
+.student-dashboard {
+  min-height: 100vh;
+  padding: clamp(22px, 5vw, 52px);
+  background:
+    radial-gradient(ellipse at 86% 4%, rgba(196, 205, 213, 0.48), transparent 32%),
+    linear-gradient(145deg, #f8fafb, var(--ice) 54%, #e5eaee);
+  color: var(--ink);
+}
+
+.student-dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  max-width: 1120px;
+  margin: 0 auto 25px;
+}
+
+.student-dashboard-header h1 {
+  margin: 0;
+  color: var(--aubergine-dark);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(32px, 5vw, 46px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.student-dashboard-header p {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.student-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  padding: 8px 9px 8px 15px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(252, 253, 254, 0.85);
+  box-shadow: 0 7px 18px rgba(44, 31, 49, 0.06);
+  color: var(--aubergine);
+  font-size: 12px;
+}
+
+.student-account button {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--aubergine);
+  color: white;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.student-account button:hover {
+  background: var(--aubergine-dark);
+}
+
+.student-dashboard > :is(.student-welcome, .student-summary, .student-grades, [role="status"], .student-dashboard-error) {
+  max-width: 1120px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.student-welcome,
+.student-grades,
+.student-summary-card {
+  padding: clamp(20px, 3vw, 27px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(252, 253, 254, 0.93);
+  box-shadow: var(--shadow-soft);
+}
+
+.student-welcome {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(110deg, rgba(58, 36, 64, 0.96), rgba(39, 23, 45, 0.94)),
+    var(--aubergine);
+  color: var(--ice-light);
+}
+
+.student-welcome::after {
+  position: absolute;
+  top: -84px;
+  right: 6%;
+  width: 230px;
+  height: 230px;
+  border: 1px solid rgba(226, 173, 69, 0.36);
+  border-radius: 50%;
+  box-shadow: 0 0 0 17px rgba(226, 173, 69, 0.045), 0 0 0 35px rgba(237, 241, 244, 0.03);
+  content: "";
+}
+
+.student-welcome h2,
+.student-grades h2 {
+  margin: 0;
+  color: inherit;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 23px;
+  font-weight: 500;
+}
+
+.student-welcome p {
+  margin: 10px 0 0;
+  color: rgba(237, 241, 244, 0.72);
+}
+
+.student-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin: 16px auto;
+}
+
+.student-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 2px solid var(--marigold);
+}
+
+.student-summary-card span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.student-summary-card strong {
+  color: var(--aubergine);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 31px;
+  font-weight: 500;
+}
+
+.student-grades {
+  color: var(--aubergine);
+}
+
+.student-grades-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.student-grades-header p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.student-export {
+  flex: 0 0 auto;
+  padding: 10px 14px;
+  border: 1px solid var(--marigold);
+  border-radius: 8px;
+  background: #fff8e9;
+  color: var(--aubergine);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.student-export:hover:not(:disabled) {
+  background: var(--marigold-light);
+}
+
+.student-export:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.student-grades-table-wrapper {
+  margin-top: 16px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+
+.student-grades table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+}
+
+.student-grades th,
+.student-grades td {
+  padding: 13px 15px;
+  border-bottom: 1px solid #e8edf0;
+  text-align: left;
+}
+
+.student-grades tr:last-child td {
+  border-bottom: 0;
+}
+
+.student-grades th {
+  background: linear-gradient(90deg, #e8edf1, #f1f4f6);
+  color: var(--aubergine);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+
+.student-grades td {
+  color: #504953;
+  font-size: 13px;
+}
+
+.student-grades tbody th {
+  color: var(--aubergine);
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.student-calculation {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.student-legacy-notes {
+  margin-top: 21px;
+  padding: 16px;
+  border-left: 3px solid var(--silver);
+  border-radius: 4px 10px 10px 4px;
+  background: #f3f6f8;
+}
+
+.student-legacy-notes h3 {
+  margin: 0;
+  color: var(--aubergine);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.student-legacy-notes p {
+  margin: 7px 0 11px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.student-legacy-notes ul {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.student-legacy-notes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.student-legacy-notes li strong {
+  color: var(--aubergine);
+}
+
+.student-dashboard-error {
+  padding: 11px 13px;
+  border: 1px solid #e6c6c6;
+  border-radius: 9px;
+  background: #fbefef;
+  color: #8a4141;
+}
+
+@media (max-width: 650px) {
+  .student-dashboard-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .student-account {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .student-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .student-grades-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

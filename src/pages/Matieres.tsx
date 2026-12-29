@@ -5,7 +5,7 @@ import {
   enseignantsAPI,
   type Matiere,
   type Enseignant,
-} from "../services/api";
+} from "../services/soap";
 import "./Management.css";
 
 const emptyForm = {
@@ -111,7 +111,7 @@ export default function Matieres() {
       await loadData();
     } catch (err) {
       console.error("Erreur SOAP matière :", err);
-      setError("L'enregistrement de la matière a échoué.");
+      setError(err instanceof Error ? err.message : "L'enregistrement de la matière a échoué.");
     } finally {
       setLoading(false);
     }

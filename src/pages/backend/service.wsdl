@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions
+  xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns:tns="http://tempuri.org/"
+  targetNamespace="http://tempuri.org/"
+  name="GestionAcademiqueService">
+
+  <wsdl:types>
+    <xsd:schema targetNamespace="http://tempuri.org/" elementFormDefault="unqualified">
+      <xsd:element name="login">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="email" type="xsd:string"/>
+          <xsd:element name="password" type="xsd:string"/>
+          <xsd:element name="role" type="xsd:string"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="logout"><xsd:complexType><xsd:sequence/></xsd:complexType></xsd:element>
+      <xsd:element name="authStatus"><xsd:complexType><xsd:sequence/></xsd:complexType></xsd:element>
+      <xsd:element name="getLoginHistory"><xsd:complexType><xsd:sequence/></xsd:complexType></xsd:element>
+      <xsd:element name="getStudentDashboard"><xsd:complexType><xsd:sequence/></xsd:complexType></xsd:element>
+      <xsd:element name="getEtudiants"><xsd:complexType><xsd:sequence/></xsd:complexType></xsd:element>
+      <xsd:element name="addEtudiant">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="nom" type="xsd:string"/>
+          <xsd:element name="prenom" type="xsd:string"/>
+          <xsd:element name="email" type="xsd:string"/>
+          <xsd:element name="classe" type="xsd:string"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="updateEtudiant">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="id" type="xsd:string"/>
+          <xsd:element name="nom" type="xsd:string"/>
+          <xsd:element name="prenom" type="xsd:string"/>
+          <xsd:element name="email" type="xsd:string"/>
+          <xsd:element name="classe" type="xsd:string"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="deleteEtudiant">
+        <xsd:complexType><xsd:sequence><xsd:element name="id" type="xsd:string"/></xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="getEnseignants"><xsd:complexType><xsd:sequence/></xsd:complexType></xsd:element>
+      <xsd:element name="addEnseignant">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="nom" type="xsd:string"/>
+          <xsd:element name="prenom" type="xsd:string"/>
+          <xsd:element name="email" type="xsd:string"/>
+          <xsd:element name="specialite" type="xsd:string" minOccurs="0"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="updateEnseignant">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="id" type="xsd:string"/>
+          <xsd:element name="nom" type="xsd:string"/>
+          <xsd:element name="prenom" type="xsd:string"/>
+          <xsd:element name="email" type="xsd:string"/>
+          <xsd:element name="specialite" type="xsd:string" minOccurs="0"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="deleteEnseignant">
+        <xsd:complexType><xsd:sequence><xsd:element name="id" type="xsd:string"/></xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="getMatieres"><xsd:complexType><xsd:sequence/></xsd:complexType></xsd:element>
+      <xsd:element name="addMatiere">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="nom" type="xsd:string"/>
+          <xsd:element name="coefficient" type="xsd:string"/>
+          <xsd:element name="enseignant_id" type="xsd:string" minOccurs="0"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="updateMatiere">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="id" type="xsd:string"/>
+          <xsd:element name="nom" type="xsd:string"/>
+          <xsd:element name="coefficient" type="xsd:string"/>
+          <xsd:element name="enseignant_id" type="xsd:string" minOccurs="0"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="deleteMatiere">
+        <xsd:complexType><xsd:sequence><xsd:element name="id" type="xsd:string"/></xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="getNotes"><xsd:complexType><xsd:sequence/></xsd:complexType></xsd:element>
+      <xsd:element name="addNote">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="etudiant_id" type="xsd:string"/>
+          <xsd:element name="matiere_id" type="xsd:string"/>
+          <xsd:element name="evaluation_type" type="xsd:string" minOccurs="0"/>
+          <xsd:element name="note" type="xsd:string"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="updateNote">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="id" type="xsd:string"/>
+          <xsd:element name="etudiant_id" type="xsd:string"/>
+          <xsd:element name="matiere_id" type="xsd:string"/>
+          <xsd:element name="evaluation_type" type="xsd:string" minOccurs="0"/>
+          <xsd:element name="note" type="xsd:string"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="deleteNote">
+        <xsd:complexType><xsd:sequence><xsd:element name="id" type="xsd:string"/></xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="getAccounts"><xsd:complexType><xsd:sequence/></xsd:complexType></xsd:element>
+      <xsd:element name="createAccount">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="role" type="xsd:string"/>
+          <xsd:element name="email" type="xsd:string"/>
+          <xsd:element name="password" type="xsd:string"/>
+          <xsd:element name="linked_id" type="xsd:string"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="deleteAccount">
+        <xsd:complexType><xsd:sequence><xsd:element name="id" type="xsd:string"/></xsd:sequence></xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="loginResponse"><xsd:complexType><xsd:sequence><xsd:element name="loginResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="logoutResponse"><xsd:complexType><xsd:sequence><xsd:element name="logoutResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="authStatusResponse"><xsd:complexType><xsd:sequence><xsd:element name="authStatusResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="getLoginHistoryResponse"><xsd:complexType><xsd:sequence><xsd:element name="getLoginHistoryResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="getStudentDashboardResponse"><xsd:complexType><xsd:sequence><xsd:element name="getStudentDashboardResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="getEtudiantsResponse"><xsd:complexType><xsd:sequence><xsd:element name="getEtudiantsResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="addEtudiantResponse"><xsd:complexType><xsd:sequence><xsd:element name="addEtudiantResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="updateEtudiantResponse"><xsd:complexType><xsd:sequence><xsd:element name="updateEtudiantResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="deleteEtudiantResponse"><xsd:complexType><xsd:sequence><xsd:element name="deleteEtudiantResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="getEnseignantsResponse"><xsd:complexType><xsd:sequence><xsd:element name="getEnseignantsResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="addEnseignantResponse"><xsd:complexType><xsd:sequence><xsd:element name="addEnseignantResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="updateEnseignantResponse"><xsd:complexType><xsd:sequence><xsd:element name="updateEnseignantResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="deleteEnseignantResponse"><xsd:complexType><xsd:sequence><xsd:element name="deleteEnseignantResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="getMatieresResponse"><xsd:complexType><xsd:sequence><xsd:element name="getMatieresResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="addMatiereResponse"><xsd:complexType><xsd:sequence><xsd:element name="addMatiereResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="updateMatiereResponse"><xsd:complexType><xsd:sequence><xsd:element name="updateMatiereResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="deleteMatiereResponse"><xsd:complexType><xsd:sequence><xsd:element name="deleteMatiereResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="getNotesResponse"><xsd:complexType><xsd:sequence><xsd:element name="getNotesResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="addNoteResponse"><xsd:complexType><xsd:sequence><xsd:element name="addNoteResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="updateNoteResponse"><xsd:complexType><xsd:sequence><xsd:element name="updateNoteResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="deleteNoteResponse"><xsd:complexType><xsd:sequence><xsd:element name="deleteNoteResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="getAccountsResponse"><xsd:complexType><xsd:sequence><xsd:element name="getAccountsResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="createAccountResponse"><xsd:complexType><xsd:sequence><xsd:element name="createAccountResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+      <xsd:element name="deleteAccountResponse"><xsd:complexType><xsd:sequence><xsd:element name="deleteAccountResult" type="xsd:string" form="qualified"/></xsd:sequence></xsd:complexType></xsd:element>
+    </xsd:schema>
+  </wsdl:types>
+
+  <wsdl:message name="loginInput"><wsdl:part name="parameters" element="tns:login"/></wsdl:message>
+  <wsdl:message name="loginOutput"><wsdl:part name="parameters" element="tns:loginResponse"/></wsdl:message>
+  <wsdl:message name="logoutInput"><wsdl:part name="parameters" element="tns:logout"/></wsdl:message>
+  <wsdl:message name="logoutOutput"><wsdl:part name="parameters" element="tns:logoutResponse"/></wsdl:message>
+  <wsdl:message name="authStatusInput"><wsdl:part name="parameters" element="tns:authStatus"/></wsdl:message>
+  <wsdl:message name="authStatusOutput"><wsdl:part name="parameters" element="tns:authStatusResponse"/></wsdl:message>
+  <wsdl:message name="getLoginHistoryInput"><wsdl:part name="parameters" element="tns:getLoginHistory"/></wsdl:message>
+  <wsdl:message name="getLoginHistoryOutput"><wsdl:part name="parameters" element="tns:getLoginHistoryResponse"/></wsdl:message>
+  <wsdl:message name="getStudentDashboardInput"><wsdl:part name="parameters" element="tns:getStudentDashboard"/></wsdl:message>
+  <wsdl:message name="getStudentDashboardOutput"><wsdl:part name="parameters" element="tns:getStudentDashboardResponse"/></wsdl:message>
+  <wsdl:message name="getEtudiantsInput"><wsdl:part name="parameters" element="tns:getEtudiants"/></wsdl:message>
+  <wsdl:message name="getEtudiantsOutput"><wsdl:part name="parameters" element="tns:getEtudiantsResponse"/></wsdl:message>
+  <wsdl:message name="addEtudiantInput"><wsdl:part name="parameters" element="tns:addEtudiant"/></wsdl:message>
+  <wsdl:message name="addEtudiantOutput"><wsdl:part name="parameters" element="tns:addEtudiantResponse"/></wsdl:message>
+  <wsdl:message name="updateEtudiantInput"><wsdl:part name="parameters" element="tns:updateEtudiant"/></wsdl:message>
+  <wsdl:message name="updateEtudiantOutput"><wsdl:part name="parameters" element="tns:updateEtudiantResponse"/></wsdl:message>
+  <wsdl:message name="deleteEtudiantInput"><wsdl:part name="parameters" element="tns:deleteEtudiant"/></wsdl:message>
+  <wsdl:message name="deleteEtudiantOutput"><wsdl:part name="parameters" element="tns:deleteEtudiantResponse"/></wsdl:message>
+  <wsdl:message name="getEnseignantsInput"><wsdl:part name="parameters" element="tns:getEnseignants"/></wsdl:message>
+  <wsdl:message name="getEnseignantsOutput"><wsdl:part name="parameters" element="tns:getEnseignantsResponse"/></wsdl:message>
+  <wsdl:message name="addEnseignantInput"><wsdl:part name="parameters" element="tns:addEnseignant"/></wsdl:message>
+  <wsdl:message name="addEnseignantOutput"><wsdl:part name="parameters" element="tns:addEnseignantResponse"/></wsdl:message>
+  <wsdl:message name="updateEnseignantInput"><wsdl:part name="parameters" element="tns:updateEnseignant"/></wsdl:message>
+  <wsdl:message name="updateEnseignantOutput"><wsdl:part name="parameters" element="tns:updateEnseignantResponse"/></wsdl:message>
+  <wsdl:message name="deleteEnseignantInput"><wsdl:part name="parameters" element="tns:deleteEnseignant"/></wsdl:message>
+  <wsdl:message name="deleteEnseignantOutput"><wsdl:part name="parameters" element="tns:deleteEnseignantResponse"/></wsdl:message>
+  <wsdl:message name="getMatieresInput"><wsdl:part name="parameters" element="tns:getMatieres"/></wsdl:message>
+  <wsdl:message name="getMatieresOutput"><wsdl:part name="parameters" element="tns:getMatieresResponse"/></wsdl:message>
+  <wsdl:message name="addMatiereInput"><wsdl:part name="parameters" element="tns:addMatiere"/></wsdl:message>
+  <wsdl:message name="addMatiereOutput"><wsdl:part name="parameters" element="tns:addMatiereResponse"/></wsdl:message>
+  <wsdl:message name="updateMatiereInput"><wsdl:part name="parameters" element="tns:updateMatiere"/></wsdl:message>
+  <wsdl:message name="updateMatiereOutput"><wsdl:part name="parameters" element="tns:updateMatiereResponse"/></wsdl:message>
+  <wsdl:message name="deleteMatiereInput"><wsdl:part name="parameters" element="tns:deleteMatiere"/></wsdl:message>
+  <wsdl:message name="deleteMatiereOutput"><wsdl:part name="parameters" element="tns:deleteMatiereResponse"/></wsdl:message>
+  <wsdl:message name="getNotesInput"><wsdl:part name="parameters" element="tns:getNotes"/></wsdl:message>
+  <wsdl:message name="getNotesOutput"><wsdl:part name="parameters" element="tns:getNotesResponse"/></wsdl:message>
+  <wsdl:message name="addNoteInput"><wsdl:part name="parameters" element="tns:addNote"/></wsdl:message>
+  <wsdl:message name="addNoteOutput"><wsdl:part name="parameters" element="tns:addNoteResponse"/></wsdl:message>
+  <wsdl:message name="updateNoteInput"><wsdl:part name="parameters" element="tns:updateNote"/></wsdl:message>
+  <wsdl:message name="updateNoteOutput"><wsdl:part name="parameters" element="tns:updateNoteResponse"/></wsdl:message>
+  <wsdl:message name="deleteNoteInput"><wsdl:part name="parameters" element="tns:deleteNote"/></wsdl:message>
+  <wsdl:message name="deleteNoteOutput"><wsdl:part name="parameters" element="tns:deleteNoteResponse"/></wsdl:message>
+  <wsdl:message name="getAccountsInput"><wsdl:part name="parameters" element="tns:getAccounts"/></wsdl:message>
+  <wsdl:message name="getAccountsOutput"><wsdl:part name="parameters" element="tns:getAccountsResponse"/></wsdl:message>
+  <wsdl:message name="createAccountInput"><wsdl:part name="parameters" element="tns:createAccount"/></wsdl:message>
+  <wsdl:message name="createAccountOutput"><wsdl:part name="parameters" element="tns:createAccountResponse"/></wsdl:message>
+  <wsdl:message name="deleteAccountInput"><wsdl:part name="parameters" element="tns:deleteAccount"/></wsdl:message>
+  <wsdl:message name="deleteAccountOutput"><wsdl:part name="parameters" element="tns:deleteAccountResponse"/></wsdl:message>
+
+  <wsdl:portType name="GestionAcademiqueSoap">
+    <wsdl:operation name="login"><wsdl:input message="tns:loginInput"/><wsdl:output message="tns:loginOutput"/></wsdl:operation>
+    <wsdl:operation name="logout"><wsdl:input message="tns:logoutInput"/><wsdl:output message="tns:logoutOutput"/></wsdl:operation>
+    <wsdl:operation name="authStatus"><wsdl:input message="tns:authStatusInput"/><wsdl:output message="tns:authStatusOutput"/></wsdl:operation>
+    <wsdl:operation name="getLoginHistory"><wsdl:input message="tns:getLoginHistoryInput"/><wsdl:output message="tns:getLoginHistoryOutput"/></wsdl:operation>
+    <wsdl:operation name="getStudentDashboard"><wsdl:input message="tns:getStudentDashboardInput"/><wsdl:output message="tns:getStudentDashboardOutput"/></wsdl:operation>
+    <wsdl:operation name="getEtudiants"><wsdl:input message="tns:getEtudiantsInput"/><wsdl:output message="tns:getEtudiantsOutput"/></wsdl:operation>
+    <wsdl:operation name="addEtudiant"><wsdl:input message="tns:addEtudiantInput"/><wsdl:output message="tns:addEtudiantOutput"/></wsdl:operation>
+    <wsdl:operation name="updateEtudiant"><wsdl:input message="tns:updateEtudiantInput"/><wsdl:output message="tns:updateEtudiantOutput"/></wsdl:operation>
+    <wsdl:operation name="deleteEtudiant"><wsdl:input message="tns:deleteEtudiantInput"/><wsdl:output message="tns:deleteEtudiantOutput"/></wsdl:operation>
+    <wsdl:operation name="getEnseignants"><wsdl:input message="tns:getEnseignantsInput"/><wsdl:output message="tns:getEnseignantsOutput"/></wsdl:operation>
+    <wsdl:operation name="addEnseignant"><wsdl:input message="tns:addEnseignantInput"/><wsdl:output message="tns:addEnseignantOutput"/></wsdl:operation>
+    <wsdl:operation name="updateEnseignant"><wsdl:input message="tns:updateEnseignantInput"/><wsdl:output message="tns:updateEnseignantOutput"/></wsdl:operation>
+    <wsdl:operation name="deleteEnseignant"><wsdl:input message="tns:deleteEnseignantInput"/><wsdl:output message="tns:deleteEnseignantOutput"/></wsdl:operation>
+    <wsdl:operation name="getMatieres"><wsdl:input message="tns:getMatieresInput"/><wsdl:output message="tns:getMatieresOutput"/></wsdl:operation>
+    <wsdl:operation name="addMatiere"><wsdl:input message="tns:addMatiereInput"/><wsdl:output message="tns:addMatiereOutput"/></wsdl:operation>
+    <wsdl:operation name="updateMatiere"><wsdl:input message="tns:updateMatiereInput"/><wsdl:output message="tns:updateMatiereOutput"/></wsdl:operation>
+    <wsdl:operation name="deleteMatiere"><wsdl:input message="tns:deleteMatiereInput"/><wsdl:output message="tns:deleteMatiereOutput"/></wsdl:operation>
+    <wsdl:operation name="getNotes"><wsdl:input message="tns:getNotesInput"/><wsdl:output message="tns:getNotesOutput"/></wsdl:operation>
+    <wsdl:operation name="addNote"><wsdl:input message="tns:addNoteInput"/><wsdl:output message="tns:addNoteOutput"/></wsdl:operation>
+    <wsdl:operation name="updateNote"><wsdl:input message="tns:updateNoteInput"/><wsdl:output message="tns:updateNoteOutput"/></wsdl:operation>
+    <wsdl:operation name="deleteNote"><wsdl:input message="tns:deleteNoteInput"/><wsdl:output message="tns:deleteNoteOutput"/></wsdl:operation>
+    <wsdl:operation name="getAccounts"><wsdl:input message="tns:getAccountsInput"/><wsdl:output message="tns:getAccountsOutput"/></wsdl:operation>
+    <wsdl:operation name="createAccount"><wsdl:input message="tns:createAccountInput"/><wsdl:output message="tns:createAccountOutput"/></wsdl:operation>
+    <wsdl:operation name="deleteAccount"><wsdl:input message="tns:deleteAccountInput"/><wsdl:output message="tns:deleteAccountOutput"/></wsdl:operation>
+  </wsdl:portType>
+
+  <wsdl:binding name="GestionAcademiqueSoap11" type="tns:GestionAcademiqueSoap">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="login"><soap:operation soapAction="http://tempuri.org/login"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="logout"><soap:operation soapAction="http://tempuri.org/logout"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="authStatus"><soap:operation soapAction="http://tempuri.org/authStatus"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="getLoginHistory"><soap:operation soapAction="http://tempuri.org/getLoginHistory"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="getStudentDashboard"><soap:operation soapAction="http://tempuri.org/getStudentDashboard"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="getEtudiants"><soap:operation soapAction="http://tempuri.org/getEtudiants"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="addEtudiant"><soap:operation soapAction="http://tempuri.org/addEtudiant"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="updateEtudiant"><soap:operation soapAction="http://tempuri.org/updateEtudiant"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="deleteEtudiant"><soap:operation soapAction="http://tempuri.org/deleteEtudiant"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="getEnseignants"><soap:operation soapAction="http://tempuri.org/getEnseignants"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="addEnseignant"><soap:operation soapAction="http://tempuri.org/addEnseignant"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="updateEnseignant"><soap:operation soapAction="http://tempuri.org/updateEnseignant"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="deleteEnseignant"><soap:operation soapAction="http://tempuri.org/deleteEnseignant"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="getMatieres"><soap:operation soapAction="http://tempuri.org/getMatieres"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="addMatiere"><soap:operation soapAction="http://tempuri.org/addMatiere"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="updateMatiere"><soap:operation soapAction="http://tempuri.org/updateMatiere"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="deleteMatiere"><soap:operation soapAction="http://tempuri.org/deleteMatiere"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="getNotes"><soap:operation soapAction="http://tempuri.org/getNotes"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="addNote"><soap:operation soapAction="http://tempuri.org/addNote"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="updateNote"><soap:operation soapAction="http://tempuri.org/updateNote"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="deleteNote"><soap:operation soapAction="http://tempuri.org/deleteNote"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="getAccounts"><soap:operation soapAction="http://tempuri.org/getAccounts"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="createAccount"><soap:operation soapAction="http://tempuri.org/createAccount"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+    <wsdl:operation name="deleteAccount"><soap:operation soapAction="http://tempuri.org/deleteAccount"/><wsdl:input><soap:body use="literal"/></wsdl:input><wsdl:output><soap:body use="literal"/></wsdl:output></wsdl:operation>
+  </wsdl:binding>
+
+  <wsdl:service name="GestionAcademiqueService">
+    <wsdl:port name="GestionAcademiqueSoapPort" binding="tns:GestionAcademiqueSoap11">
+      <soap:address location="http://localhost:3001/soap"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

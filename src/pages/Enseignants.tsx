@@ -1,7 +1,12 @@
 import "./Management.css";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { enseignantsAPI, type Enseignant } from "../services/api";
+import {
+  accountsAPI,
+  enseignantsAPI,
+  type Account,
+  type Enseignant,
+} from "../services/soap";
 import "./Management.css";
 
 const emptyForm = {
@@ -13,6 +18,10 @@ const emptyForm = {
 
 export default function Enseignants() {
   const [enseignants, setEnseignants] = useState<Enseignant[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [accountFor, setAccountFor] = useState<Enseignant | null>(null);
+  const [accountEmail, setAccountEmail] = useState("");
+  const [accountPassword, setAccountPassword] = useState("");
   const [formData, setFormData] = useState(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -23,8 +32,12 @@ export default function Enseignants() {
     try {
       setLoading(true);
       setError("");
-      const data = await enseignantsAPI.getAll();
+      const [data, accountsData] = await Promise.all([
+        enseignantsAPI.getAll(),
+        accountsAPI.getAll(),
+      ]);
       setEnseignants(data);
+      setAccounts(accountsData);
     } catch (err) {
       console.error(err);
       setError("Impossible de charger les enseignants.");
@@ -87,7 +100,53 @@ export default function Enseignants() {
       await loadEnseignants();
     } catch (err) {
       console.error("Erreur SOAP enseignant :", err);
-      setError("L'enregistrement a échoué. Vérifiez le serveur SOAP.");
+      setError(err instanceof Error ? err.message : "L'enregistrement a échoué. Vérifiez le serveur SOAP.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function openAccountForm(enseignant: Enseignant) {
+    setAccountFor(enseignant);
+    setAccountEmail(enseignant.email);
+    setAccountPassword("");
+    setShowForm(false);
+    setError("");
+  }
+
+  async function handleCreateAccount(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!accountFor) return;
+    setError("");
+    try {
+      setLoading(true);
+      await accountsAPI.create({
+        role: "teacher",
+        email: accountEmail.trim(),
+        password: accountPassword,
+        linked_id: accountFor.id,
+      });
+      alert("Compte enseignant créé avec succès !");
+      setAccountFor(null);
+      setAccountPassword("");
+      await loadEnseignants();
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : "La création du compte a échoué.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleDeleteAccount(accountId: number) {
+    if (!window.confirm("Supprimer le compte de connexion de cet enseignant ?")) return;
+    try {
+      setLoading(true);
+      await accountsAPI.delete(accountId);
+      await loadEnseignants();
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : "La suppression du compte a échoué.");
     } finally {
       setLoading(false);
     }
@@ -151,6 +210,32 @@ export default function Enseignants() {
         </form>
       )}
 
+      {accountFor && (
+        <form className="management-form" onSubmit={handleCreateAccount}>
+          <h3>Créer un compte pour {accountFor.prenom} {accountFor.nom}</h3>
+          <div className="form-grid">
+            <input type="email" placeholder="Email de connexion" value={accountEmail}
+              onChange={(event) => setAccountEmail(event.target.value)}
+              autoComplete="off" required />
+            <input type="password" placeholder="Mot de passe" value={accountPassword}
+              onChange={(event) => setAccountPassword(event.target.value)}
+              autoComplete="new-password" required />
+          </div>
+          <p className="form-hint">
+            Mot de passe : 12 caractères minimum, avec majuscule, minuscule, chiffre et symbole.
+          </p>
+          <div className="form-actions">
+            <button className="primary-btn" type="submit" disabled={loading}>
+              {loading ? "Création..." : "Créer le compte"}
+            </button>
+            <button className="secondary-btn" type="button"
+              onClick={() => setAccountFor(null)}>
+              Annuler
+            </button>
+          </div>
+        </form>
+      )}
+
       <div className="table-container">
         <h3>Liste des enseignants</h3>
 
@@ -164,6 +249,7 @@ export default function Enseignants() {
               <th>Prénom</th>
               <th>Email</th>
               <th>Spécialité</th>
+              <th>Compte</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -176,6 +262,27 @@ export default function Enseignants() {
                 <td>{enseignant.email}</td>
                 <td>{enseignant.specialite || "—"}</td>
                 <td>
+                  {(() => {
+                    const account = accounts.find(
+                      (item) => item.enseignant_id === enseignant.id
+                    );
+                    return account ? (
+                      <>
+                        <span>{account.email}</span>{" "}
+                        <button className="delete-btn" type="button"
+                          onClick={() => handleDeleteAccount(account.id)}>
+                          Retirer
+                        </button>
+                      </>
+                    ) : (
+                      <button className="edit-btn" type="button"
+                        onClick={() => openAccountForm(enseignant)}>
+                        Créer un compte
+                      </button>
+                    );
+                  })()}
+                </td>
+                <td>
                   <button className="edit-btn" type="button"
                     onClick={() => openEditForm(enseignant)}>Modifier</button>
                   <button className="delete-btn" type="button"
@@ -185,7 +292,7 @@ export default function Enseignants() {
             ))}
 
             {!loading && enseignants.length === 0 && (
-              <tr><td colSpan={6}>Aucun enseignant trouvé.</td></tr>
+              <tr><td colSpan={7}>Aucun enseignant trouvé.</td></tr>
             )}
           </tbody>
         </table>
